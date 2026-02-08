@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Energy Analytics Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="topbar">
+    <h1><i class="fa-solid fa-bolt"></i> Energy Analytics Dashboard</h1>
+    <div class="top-actions">
+        <a href="/download_report" class="btn"><i class="fa fa-file-pdf"></i> Download PDF</a>
+        <a href="/logout" class="btn logout"><i class="fa fa-sign-out-alt"></i> Logout</a>
+    </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="dashboard-wrapper">
+
+    <div class="card prediction-card">
+        <h2><i class="fa-solid fa-brain"></i> AI Predicted Stress Score</h2>
+        <p class="prediction-value">{{ prediction }}</p>
+    </div>
+
+<div class="chart-selector">
+    <button class="dropdown-btn" onclick="toggleDropdown()">
+        <i class="fa fa-chart-pie"></i>
+        <span>Select Chart</span>
+        <i class="fa fa-chevron-down"></i>
+    </button>
+
+    <div class="dropdown-content" id="chartDropdown">
+        <button onclick="showChart('line')">
+            <i class="fa fa-chart-line"></i> Usage Trend
+        </button>
+        <button onclick="showChart('bar')">
+            <i class="fa fa-chart-column"></i> Cost Analysis
+        </button>
+        <button onclick="showChart('pie')">
+            <i class="fa fa-chart-pie"></i> Stress Levels
+        </button>
+    </div>
+</div>
+
+
+
+    <div class="card chart-card">
+        <canvas id="mainChart"></canvas>
+    </div>
+
+    <div class="card table-card">
+        <h2><i class="fa fa-table"></i> Records</h2>
+        <div class="table-wrapper">
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Usage</th>
+                    <th>Cost</th>
+                    <th>Stress</th>
+                </tr>
+                {% for row in records %}
+                <tr>
+                    <td>{{ row.Date }}</td>
+                    <td>{{ row.Usage_kWh }}</td>
+                    <td>{{ row.Cost_USD }}</td>
+                    <td>{{ row.Stress_Score }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const labels = {{ labels | safe }};
+const usageData = {{ usage | safe }};
+const costData = {{ cost | safe }};
+const stressData = {{ stress | safe }};
+let chart;
+
+function createChart(type) {
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    if(chart) chart.destroy();
+
+    if(type === 'line') {
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: labels, datasets: [{ label: 'Energy Usage', data: usageData, fill: true, tension: 0.4 }] }
+        });
+    }
+
+    if(type === 'bar') {
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: labels, datasets: [{ label: 'Cost', data: costData }] }
+        });
+    }
+
+    if(type === 'pie') {
+        chart = new Chart(ctx, {
+            type: 'pie',
+            data: { labels: ['Low','Medium','High'], datasets: [{ data: stressData }] }
+        });
+    }
+}
+
+document.querySelector('.dropdown-btn').addEventListener('click', function () {
+    document.querySelector('.dropdown-content').classList.toggle('show');
+});
+
+function showChart(type) {
+    createChart(type);
+    document.querySelector('.dropdown-content').classList.remove('show');
+}
+</script>
+
+
+</body>
+</html>
